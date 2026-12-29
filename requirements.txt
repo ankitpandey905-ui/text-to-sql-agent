@@ -1,0 +1,7 @@
+﻿psycopg[binary]>=3.3.6
+streamlit
+sqlglot
+python-dotenv
+PyYAML
+requests
+pytest

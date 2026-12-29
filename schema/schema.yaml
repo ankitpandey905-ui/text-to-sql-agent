@@ -1,0 +1,95 @@
+version: 1
+
+database:
+  dialect: postgresql
+  schema: public
+  current_date_expression: "CURRENT_DATE"
+
+tables:
+  customers:
+    description: "Customers who place orders."
+    columns:
+      id: "Unique customer identifier"
+      name: "Customer name"
+      city: "Customer city"
+      created_at: "Customer creation timestamp"
+
+  products:
+    description: "Products available for sale."
+    columns:
+      id: "Unique product identifier"
+      name: "Product name"
+      category: "Product category"
+      unit_price: "Price per unit in INR"
+      stock_quantity: "Current stock quantity"
+
+  orders:
+    description: "Customer orders."
+    columns:
+      id: "Unique order identifier"
+      customer_id: "Customer who placed the order"
+      order_date: "Date and time the order was placed"
+      status: "Pending, Completed, Cancelled, or Shipped"
+      total_amount: "Stored total amount of the order in INR"
+
+  order_items:
+    description: "Products and quantities belonging to each order."
+    columns:
+      id: "Unique order-item identifier"
+      order_id: "Order containing this item"
+      product_id: "Product included in this item"
+      quantity: "Number of units ordered"
+      unit_price: "Price per unit recorded for this order item in INR"
+
+relationships:
+  - from: "orders.customer_id"
+    to: "customers.id"
+    type: "many-to-one"
+
+  - from: "order_items.order_id"
+    to: "orders.id"
+    type: "many-to-one"
+
+  - from: "order_items.product_id"
+    to: "products.id"
+    type: "many-to-one"
+
+business_definitions:
+  revenue:
+    expression: "SUM(order_items.quantity * order_items.unit_price)"
+    include_orders_with_status:
+      - "Pending"
+      - "Completed"
+      - "Shipped"
+    exclude_orders_with_status:
+      - "Cancelled"
+    currency: "INR"
+
+  average_order_value:
+    description: "Average stored order total for Completed orders."
+    expression: "AVG(orders.total_amount)"
+    required_status: "Completed"
+
+  low_stock:
+    description: "Products with fewer than 10 units in stock."
+    condition: "products.stock_quantity < 10"
+
+query_safety:
+  allowed_tables:
+    - "customers"
+    - "products"
+    - "orders"
+    - "order_items"
+  allowed_statement: "SELECT"
+  maximum_rows: 100
+  
+  customer_spending:
+    expression: "SUM(order_items.quantity * order_items.unit_price)"
+    include_orders_with_status:
+      - "Pending"
+      - "Completed"
+      - "Shipped"
+    exclude_orders_with_status:
+      - "Cancelled"
+    currency: "INR"
+    description: "Calculate each customer's spending from order items. Exclude cancelled orders, group by customer, and sort by spending in descending order. Do not double-count order items."
